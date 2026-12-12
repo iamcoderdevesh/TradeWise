@@ -4,7 +4,6 @@ import 'package:tradewise/app/theme/tw_theme.dart';
 import 'package:tradewise/features/watchlist/presentation/watchlist_screen.dart';
 import 'package:tradewise/features/watchlist/presentation/widgets/watchlist_instrument_tile.dart';
 import 'package:tradewise/features/watchlist/presentation/widgets/watchlist_preview_data.dart';
-import 'package:tradewise/features/watchlist/presentation/widgets/watchlist_selector.dart';
 
 Future<void> pumpWatchlist(
   WidgetTester tester, {
@@ -190,8 +189,8 @@ void main() {
     testWidgets('left swipe moves to next tab', (WidgetTester tester) async {
       await pumpWatchlist(tester);
 
-      // Drag left on the tab selector (matching Portfolio's approach).
-      await tester.drag(find.byType(WatchlistSelector), const Offset(-150, 0));
+      // Drag left on the PageView (matching Portfolio's approach).
+      await tester.drag(find.byType(PageView), const Offset(-500, 0));
       await tester.pumpAndSettle();
 
       expect(find.text('Watchlist 2'), findsOneWidget);
@@ -204,11 +203,11 @@ void main() {
       await pumpWatchlist(tester);
 
       // Swipe left to Watchlist 2 first.
-      await tester.drag(find.byType(WatchlistSelector), const Offset(-150, 0));
+      await tester.drag(find.byType(PageView), const Offset(-500, 0));
       await tester.pumpAndSettle();
 
       // Swipe right back to Watchlist 1.
-      await tester.drag(find.byType(WatchlistSelector), const Offset(150, 0));
+      await tester.drag(find.byType(PageView), const Offset(500, 0));
       await tester.pumpAndSettle();
 
       expect(find.text('Watchlist 1'), findsOneWidget);
@@ -221,13 +220,13 @@ void main() {
       await pumpWatchlist(tester);
 
       // Swipe left twice to reach Watchlist 3 (last).
-      await tester.drag(find.byType(WatchlistSelector), const Offset(-150, 0));
+      await tester.drag(find.byType(PageView), const Offset(-500, 0));
       await tester.pumpAndSettle();
-      await tester.drag(find.byType(WatchlistSelector), const Offset(-150, 0));
+      await tester.drag(find.byType(PageView), const Offset(-500, 0));
       await tester.pumpAndSettle();
 
       // Swipe left again — should stay on Watchlist 3.
-      await tester.drag(find.byType(WatchlistSelector), const Offset(-150, 0));
+      await tester.drag(find.byType(PageView), const Offset(-500, 0));
       await tester.pumpAndSettle();
 
       expect(find.text('Watchlist 3'), findsOneWidget);
@@ -240,7 +239,7 @@ void main() {
       await pumpWatchlist(tester);
 
       // Swipe right on first tab — should stay on Watchlist 1.
-      await tester.drag(find.byType(WatchlistSelector), const Offset(150, 0));
+      await tester.drag(find.byType(PageView), const Offset(500, 0));
       await tester.pumpAndSettle();
 
       expect(find.text('Watchlist 1'), findsOneWidget);

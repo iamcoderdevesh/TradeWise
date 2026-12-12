@@ -9,7 +9,6 @@ import 'package:tradewise/features/orders/presentation/order_providers.dart';
 import 'package:tradewise/features/orders/presentation/orders_screen.dart';
 import 'package:tradewise/features/orders/presentation/widgets/order_tile.dart';
 import 'package:tradewise/features/orders/presentation/widgets/orders_empty_state.dart';
-import 'package:tradewise/features/orders/presentation/widgets/orders_tab_selector.dart';
 
 /// Test notifier that seeds [orderHistoryProvider] with a fixed list.
 class _TestOrderNotifier extends OrderNotifier {
@@ -358,8 +357,8 @@ void main() {
       expect(find.byType(OrderTile), findsNothing);
       expect(find.byType(OrdersEmptyState), findsOneWidget);
 
-      // Drag left on the tab selector (matching Portfolio's approach).
-      await tester.drag(find.byType(OrdersTabSelector), const Offset(-150, 0));
+      // Drag left on the PageView (matching Portfolio's approach).
+      await tester.drag(find.byType(PageView), const Offset(-500, 0));
       await tester.pumpAndSettle();
 
       expect(find.byType(OrderTile), findsOneWidget);
@@ -378,8 +377,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(OrderTile), findsOneWidget);
 
-      // Drag right on the tab selector to switch back to Open.
-      await tester.drag(find.byType(OrdersTabSelector), const Offset(150, 0));
+      // Drag right on the PageView to switch back to Open.
+      await tester.drag(find.byType(PageView), const Offset(500, 0));
       await tester.pumpAndSettle();
 
       expect(find.byType(OrderTile), findsNothing);
@@ -393,11 +392,11 @@ void main() {
       await pumpOrders(tester);
 
       // Already on Open (index 0). Swipe left to Executed (index 1, last).
-      await tester.drag(find.byType(OrdersTabSelector), const Offset(-150, 0));
+      await tester.drag(find.byType(PageView), const Offset(-500, 0));
       await tester.pumpAndSettle();
 
       // Swipe left again — should stay on Executed (boundary).
-      await tester.drag(find.byType(OrdersTabSelector), const Offset(-150, 0));
+      await tester.drag(find.byType(PageView), const Offset(-500, 0));
       await tester.pumpAndSettle();
 
       expect(find.byType(OrderTile), findsNothing);
@@ -411,7 +410,7 @@ void main() {
       await pumpOrders(tester);
 
       // On Open (first tab). Swipe right — should stay on Open (boundary).
-      await tester.drag(find.byType(OrdersTabSelector), const Offset(150, 0));
+      await tester.drag(find.byType(PageView), const Offset(500, 0));
       await tester.pumpAndSettle();
 
       expect(find.byType(OrderTile), findsNothing);

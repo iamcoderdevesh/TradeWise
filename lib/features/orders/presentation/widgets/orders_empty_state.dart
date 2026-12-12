@@ -6,10 +6,12 @@ import 'package:tradewise/app/theme/tw_spacing.dart';
 ///
 /// Mirrors the Watchlist empty state's anatomy: `Center` + `Padding(xxl)` +
 /// `Column(mainAxisSize.min)` + rounded icon container + `titleLarge` title +
-/// centered `bodyMedium` helper. Copy is order-specific ("No pending orders")
-/// because there is currently no pending-order functionality.
+/// centered `bodyMedium` helper. The [message] parameter allows different
+/// copy for Open vs Executed tabs.
 class OrdersEmptyState extends StatelessWidget {
-  const OrdersEmptyState({super.key});
+  const OrdersEmptyState({super.key, this.message = 'No pending orders'});
+
+  final String message;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +40,7 @@ class OrdersEmptyState extends StatelessWidget {
             ),
             const SizedBox(height: TWSpacing.l),
             Text(
-              'No pending orders',
+              message,
               style: textTheme.titleLarge,
               textAlign: TextAlign.center,
             ),

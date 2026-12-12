@@ -14,9 +14,12 @@ import 'package:tradewise/features/orders/presentation/widgets/orders_toolbar.da
 /// Orders screen.
 ///
 /// Mirrors the Watchlist page structure (Scaffold → SafeArea → Column →
-/// [header, tab selector, divider, Expanded(list/empty)]) while displaying
+/// [header, tab selector, divider, Expanded(swipeable page view)]) while displaying
 /// order-specific information: side pill, symbol, exchange • product,
-/// quantity, price, time, status.
+/// quantity, price, time, status. The swipeable page view mirrors
+/// Portfolio's interactive drag transition: the page follows the user's
+/// finger during the drag, the adjacent page becomes progressively visible,
+/// and releasing completes or cancels the transition naturally.
 ///
 /// Reads [orderHistoryProvider] and splits entries between the Open and
 /// Executed tabs. With no pending-order functionality yet, the Open tab
@@ -31,36 +34,53 @@ class OrdersScreen extends ConsumerStatefulWidget {
 class _OrdersScreenState extends ConsumerState<OrdersScreen> {
   static const List<String> _tabs = <String>['Open', 'Executed'];
 
+  /// Drives the swipeable Open/Executed pages and is kept in sync with
+  /// [_selectedTab] whether the user swipes or taps.
+  late final PageController _pageController;
+
+  /// Index of the tab last synced to the swipeable page view. Used to detect
+  /// external tab changes (a tap) and animate the page to match, without
+  /// reacting to the page's own position updates.
+  int? _lastSelectedTabIndex;
+
   int _selectedTab = 0;
 
-  /// Minimum horizontal distance (logical pixels) a swipe must travel to
-  /// count as an intentional tab switch.
-  static const double _swipeMinDistance = 50;
-
-  /// Position where the current horizontal swipe began on the list body.
-  Offset? _dragStartPosition;
-
-  /// Records where a horizontal swipe began on the list body.
-  void _onHorizontalDragStart(DragStartDetails details) {
-    _dragStartPosition = details.globalPosition;
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController(initialPage: _selectedTab);
+    _pageController.addListener(_onPageChanged);
   }
 
-  /// Switches tabs based on the horizontal drag direction, respecting
-  /// first/last tab boundaries.
-  void _switchTabFromDrag(DragEndDetails details) {
-    if (_dragStartPosition == null) return;
-    final double dx = details.globalPosition.dx - _dragStartPosition!.dx;
-    _dragStartPosition = null;
-    if (dx.abs() < _swipeMinDistance) return;
-    setState(() {
-      if (dx > 0) {
-        // Swipe right → previous tab.
-        _selectedTab = (_selectedTab - 1).clamp(0, _tabs.length - 1);
-      } else {
-        // Swipe left → next tab.
-        _selectedTab = (_selectedTab + 1).clamp(0, _tabs.length - 1);
-      }
-    });
+  @override
+  void dispose() {
+    _pageController.removeListener(_onPageChanged);
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  /// Animates the swipeable pages to [index] when the selected tab changes
+  /// from outside the page view (a tap). No-ops when the page is already
+  /// there, so a user swipe cannot loop back into itself.
+  void _syncPage(int index) {
+    if (_pageController.hasClients && _pageController.page!.round() != index) {
+      _pageController.animateToPage(
+        index,
+        duration: kTabScrollDuration,
+        curve: Curves.ease,
+      );
+    }
+  }
+
+  /// Reacts to user-initiated tab swipes: updates [_selectedTab] so the
+  /// selector indicator and content follow. When the page is being animated
+  /// programmatically (see [_syncPage]), the resulting [setState] call is a
+  /// no-op because the tab is already set.
+  void _onPageChanged() {
+    final int page = _pageController.page!.round();
+    if (page != _selectedTab && page >= 0 && page < _tabs.length) {
+      setState(() => _selectedTab = page);
+    }
   }
 
   @override
@@ -72,15 +92,25 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     final List<Order> executedOrders = orders
         .where((Order order) => order.status == OrderStatus.executed)
         .toList();
-
-    final List<Order> activeOrders = _selectedTab == 0
-        ? openOrders
-        : executedOrders;
     final theme = Theme.of(context);
     final bool isDark = theme.brightness == Brightness.dark;
     final Color pageColor = isDark
         ? TWColors.darkBackgroundPrimary
         : TWColors.lightBackgroundSecondary;
+
+    // Keep the swipeable page in sync with the selected tab when it changes
+    // externally (a tap). The callback runs after build so animateToPage is
+    // invoked outside of build; [_syncPage] no-ops if the page is already on
+    // target, so a user swipe cannot loop back into itself.
+    final int targetTabIndex = _selectedTab;
+    if (_lastSelectedTabIndex != targetTabIndex) {
+      _lastSelectedTabIndex = targetTabIndex;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _syncPage(targetTabIndex);
+        }
+      });
+    }
 
     return Scaffold(
       backgroundColor: pageColor,
@@ -104,38 +134,51 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                 ),
               ),
             ),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onHorizontalDragStart: _onHorizontalDragStart,
-              onHorizontalDragEnd: (details) => _switchTabFromDrag(details),
-              child: OrdersTabSelector(
-                tabs: _tabs,
-                selectedIndex: _selectedTab,
-                onTabSelected: (int index) =>
-                    setState(() => _selectedTab = index),
-              ),
+            OrdersTabSelector(
+              tabs: _tabs,
+              selectedIndex: _selectedTab,
+              onTabSelected: (int index) =>
+                  setState(() => _selectedTab = index),
             ),
             OrdersToolbar(
               onNotice: (String message) =>
                   TWNotifications.showAlert(context, message),
             ),
             const Divider(height: 1),
-            Expanded(child: _buildBody(context, activeOrders)),
+            Expanded(child: _buildBody(context, openOrders, executedOrders)),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildBody(BuildContext context, List<Order> activeOrders) {
-    if (activeOrders.isEmpty) {
-      return const OrdersEmptyState();
+  Widget _buildBody(
+    BuildContext context,
+    List<Order> openOrders,
+    List<Order> executedOrders,
+  ) {
+    return PageView(
+      controller: _pageController,
+      children: <Widget>[
+        _buildTabBody(context, openOrders, 'No pending orders'),
+        _buildTabBody(context, executedOrders, 'No executed orders'),
+      ],
+    );
+  }
+
+  Widget _buildTabBody(
+    BuildContext context,
+    List<Order> orders,
+    String emptyMessage,
+  ) {
+    if (orders.isEmpty) {
+      return OrdersEmptyState(message: emptyMessage);
     }
     return ListView.separated(
-      itemCount: activeOrders.length,
+      itemCount: orders.length,
       separatorBuilder: (_, _) => const Divider(height: 1),
       itemBuilder: (BuildContext context, int index) {
-        final Order order = activeOrders[index];
+        final Order order = orders[index];
         return OrderTile(order: order);
       },
     );

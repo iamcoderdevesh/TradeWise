@@ -12,7 +12,11 @@ import 'package:tradewise/features/watchlist/presentation/widgets/watchlist_sele
 /// Watchlist feature screen (Phase 3B, UI-only).
 ///
 /// Composes the reference-derived hierarchy: index strip, watchlist
-/// selector, search card, new-group row, then the list/empty region.
+/// selector, search card, new-group row, then a swipeable tab view kept
+/// in sync with the selected tab. The swipeable page view mirrors
+/// Portfolio's interactive drag transition: the page follows the user's
+/// finger during the drag, the adjacent page becomes progressively visible,
+/// and releasing completes or cancels the transition naturally.
 /// [instruments] is the seam for future real market data; the preview
 /// constants it defaults to are temporary UI data (see
 /// `watchlist_preview_data.dart`).
@@ -28,13 +32,23 @@ class WatchlistScreen extends StatefulWidget {
   State<WatchlistScreen> createState() => _WatchlistScreenState();
 }
 
-class _WatchlistScreenState extends State<WatchlistScreen> {
+class _WatchlistScreenState extends State<WatchlistScreen>
+    with TickerProviderStateMixin {
   static const int _capacity = 250;
   static const List<String> _tabs = <String>[
     'Watchlist 1',
     'Watchlist 2',
     'Watchlist 3',
   ];
+
+  /// Drives the swipeable watchlist pages and is kept in sync with
+  /// [_selectedTab] whether the user swipes or taps.
+  late final PageController _pageController;
+
+  /// Index of the tab last synced to the swipeable page view. Used to detect
+  /// external tab changes (a tap) and animate the page to match, without
+  /// reacting to the page's own position updates.
+  int? _lastSelectedTabIndex;
 
   int _selectedTab = 0;
 
@@ -59,22 +73,19 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
     }).toList();
   }
 
-  /// Minimum horizontal distance (logical pixels) a swipe must travel to
-  /// count as an intentional tab switch.
-  static const double _swipeMinDistance = 50;
-
-  /// Position where the current horizontal swipe began on the list body.
-  Offset? _dragStartPosition;
-
   @override
   void initState() {
     super.initState();
     _searchController = TextEditingController();
+    _pageController = PageController(initialPage: _selectedTab);
+    _pageController.addListener(_onPageChanged);
   }
 
   @override
   void dispose() {
     _searchController.dispose();
+    _pageController.removeListener(_onPageChanged);
+    _pageController.dispose();
     super.dispose();
   }
 
@@ -82,31 +93,46 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
     setState(() => _searchQuery = value);
   }
 
-  /// Records where a horizontal swipe began on the list body.
-  void _onHorizontalDragStart(DragStartDetails details) {
-    _dragStartPosition = details.globalPosition;
+  /// Animates the swipeable pages to [index] when the selected tab changes
+  /// from outside the page view (a tap). No-ops when the page is already
+  /// there, so a user swipe cannot loop back into itself.
+  void _syncPage(int index) {
+    if (_pageController.hasClients && _pageController.page!.round() != index) {
+      _pageController.animateToPage(
+        index,
+        duration: kTabScrollDuration,
+        curve: Curves.ease,
+      );
+    }
   }
 
-  /// Switches tabs based on the horizontal drag direction, respecting
-  /// first/last tab boundaries.
-  void _switchTabFromDrag(DragEndDetails details) {
-    if (_dragStartPosition == null) return;
-    final double dx = details.globalPosition.dx - _dragStartPosition!.dx;
-    _dragStartPosition = null;
-    if (dx.abs() < _swipeMinDistance) return;
-    setState(() {
-      if (dx > 0) {
-        // Swipe right → previous tab.
-        _selectedTab = (_selectedTab - 1).clamp(0, _tabs.length - 1);
-      } else {
-        // Swipe left → next tab.
-        _selectedTab = (_selectedTab + 1).clamp(0, _tabs.length - 1);
-      }
-    });
+  /// Reacts to user-initiated tab swipes: updates [_selectedTab] so the
+  /// selector indicator and content follow. When the page is being animated
+  /// programmatically (see [_syncPage]), the resulting [setState] call is a
+  /// no-op because the tab is already set.
+  void _onPageChanged() {
+    final int page = _pageController.page!.round();
+    if (page != _selectedTab && page >= 0 && page < _tabs.length) {
+      setState(() => _selectedTab = page);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    // Keep the swipeable page in sync with the selected tab when it changes
+    // externally (a tap). The callback runs after build so animateToPage is
+    // invoked outside of build; [_syncPage] no-ops if the page is already on
+    // target, so a user swipe cannot loop back into itself.
+    final int targetTabIndex = _selectedTab;
+    if (_lastSelectedTabIndex != targetTabIndex) {
+      _lastSelectedTabIndex = targetTabIndex;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _syncPage(targetTabIndex);
+        }
+      });
+    }
+
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -117,19 +143,14 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
                 'Index details are not available yet',
               ),
             ),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onHorizontalDragStart: _onHorizontalDragStart,
-              onHorizontalDragEnd: (details) => _switchTabFromDrag(details),
-              child: WatchlistSelector(
-                tabs: _tabs,
-                selectedIndex: _selectedTab,
-                onTabSelected: (int index) =>
-                    setState(() => _selectedTab = index),
-                onAddTap: () => TWNotifications.showAlert(
-                  context,
-                  'Watchlist management is not available yet',
-                ),
+            WatchlistSelector(
+              tabs: _tabs,
+              selectedIndex: _selectedTab,
+              onTabSelected: (int index) =>
+                  setState(() => _selectedTab = index),
+              onAddTap: () => TWNotifications.showAlert(
+                context,
+                'Watchlist management is not available yet',
               ),
             ),
             WatchlistSearchBar(
@@ -166,25 +187,31 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
   }
 
   Widget _buildBody(BuildContext context) {
-    final List<WatchlistInstrument> displayInstruments = _filteredInstruments;
-    if (displayInstruments.isEmpty) {
-      return const SingleChildScrollView(
-        padding: EdgeInsets.only(bottom: TWSpacing.xxl),
-        child: WatchlistEmptyState(),
-      );
-    }
-    return ListView.separated(
-      itemCount: displayInstruments.length,
-      separatorBuilder: (_, _) => const Divider(height: 1),
-      itemBuilder: (BuildContext context, int index) {
-        final WatchlistInstrument instrument = displayInstruments[index];
-        return WatchlistInstrumentTile(
-          instrument: instrument,
-          // Phase 3C: row tap opens the Instrument Bottom Sheet as a modal
-          // layer above the Watchlist (no navigation).
-          onTap: () => showInstrumentBottomSheet(context, instrument),
+    return PageView(
+      controller: _pageController,
+      children: _tabs.map((String tab) {
+        final List<WatchlistInstrument> displayInstruments =
+            _filteredInstruments;
+        if (displayInstruments.isEmpty) {
+          return const SingleChildScrollView(
+            padding: EdgeInsets.only(bottom: TWSpacing.xxl),
+            child: WatchlistEmptyState(),
+          );
+        }
+        return ListView.separated(
+          itemCount: displayInstruments.length,
+          separatorBuilder: (_, _) => const Divider(height: 1),
+          itemBuilder: (BuildContext context, int index) {
+            final WatchlistInstrument instrument = displayInstruments[index];
+            return WatchlistInstrumentTile(
+              instrument: instrument,
+              // Phase 3C: row tap opens the Instrument Bottom Sheet as a modal
+              // layer above the Watchlist (no navigation).
+              onTap: () => showInstrumentBottomSheet(context, instrument),
+            );
+          },
         );
-      },
+      }).toList(),
     );
   }
 }
