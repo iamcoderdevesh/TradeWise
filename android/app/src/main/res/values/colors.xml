@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- TradeWise navigation bar colors matching app theme -->
+    <color name="tw_nav_bar_color">#FFFFFFFF</color>
+    <color name="tw_nav_bar_icon_color">#FF000000</color>
+</resources>

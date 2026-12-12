@@ -5,6 +5,7 @@ import 'package:tradewise/app/router/app_router.dart';
 import 'package:tradewise/app/theme/tw_theme.dart';
 import 'package:tradewise/features/orders/presentation/orders_screen.dart';
 import 'package:tradewise/features/portfolio/presentation/portfolio_screen.dart';
+import 'package:tradewise/features/watchlist/presentation/watchlist_screen.dart';
 
 Future<void> pumpShell(
   WidgetTester tester, {
@@ -27,18 +28,14 @@ Future<void> pumpShell(
 }
 
 void main() {
-  testWidgets('shell renders five destinations', (tester) async {
+  testWidgets('shell renders four destinations', (tester) async {
     await pumpShell(tester);
     expect(find.byType(NavigationBar), findsOneWidget);
-    for (final label in [
-      'Home',
-      'Watchlist',
-      'Orders',
-      'Portfolio',
-      'Profile',
-    ]) {
+    for (final label in ['Watchlist', 'Orders', 'Portfolio', 'Profile']) {
       expect(find.text(label), findsWidgets);
     }
+    // Home should not be present
+    expect(find.text('Home'), findsNothing);
   });
 
   testWidgets('tapping destinations switches branch', (tester) async {
@@ -58,7 +55,7 @@ void main() {
     await pumpShell(tester, initialLocation: '/orders');
     expect(find.text('Orders'), findsWidgets);
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
-    expect(bar.selectedIndex, 2);
+    expect(bar.selectedIndex, 1);
   });
 
   testWidgets('direct portfolio route selects the Portfolio tab', (
@@ -66,6 +63,22 @@ void main() {
   ) async {
     await pumpShell(tester, initialLocation: '/portfolio');
     expect(find.byType(PortfolioScreen), findsOneWidget);
+    final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(bar.selectedIndex, 2);
+  });
+
+  testWidgets('direct watchlist route selects the Watchlist tab', (
+    tester,
+  ) async {
+    await pumpShell(tester, initialLocation: '/watchlist');
+    expect(find.byType(WatchlistScreen), findsOneWidget);
+    final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(bar.selectedIndex, 0);
+  });
+
+  testWidgets('direct profile route selects the Profile tab', (tester) async {
+    await pumpShell(tester, initialLocation: '/profile');
+    expect(find.text('Profile'), findsWidgets);
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(bar.selectedIndex, 3);
   });

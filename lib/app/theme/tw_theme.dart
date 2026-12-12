@@ -107,7 +107,7 @@ abstract final class TWTheme {
       // is copied from the reference product's navigation.
       navigationBarTheme: NavigationBarThemeData(
         height: 72,
-        backgroundColor: colorScheme.surface,
+        backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         indicatorColor: Colors.transparent,

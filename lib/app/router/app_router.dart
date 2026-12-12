@@ -14,7 +14,6 @@ import '../../features/funds/presentation/add_funds_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
 import '../../features/watchlist/presentation/watchlist_screen.dart';
 import '../../features/welcome/presentation/welcome_screen.dart';
-import '../shell/placeholder_destination_screen.dart';
 import '../shell/tradewise_shell.dart';
 import 'app_routes.dart';
 
@@ -106,11 +105,6 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.splash}) {
               return TradeWiseShell(navigationShell: navigationShell);
             },
         branches: <StatefulShellBranch>[
-          _shellBranch(
-            path: AppRoutes.home,
-            name: AppRoutes.homeName,
-            child: const PlaceholderDestinationScreen(title: 'Home'),
-          ),
           _shellBranch(
             path: AppRoutes.watchlist,
             name: AppRoutes.watchlistName,

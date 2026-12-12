@@ -106,7 +106,14 @@ void main() {
       expect(find.text('TW123456'), findsOneWidget);
       expect(find.text('user@tradewise.app'), findsOneWidget);
 
-      final Finder switchFinder = find.byType(AnimatedContainer);
+      // Find the privacy mode switch by its specific dimensions (36x20)
+      // to distinguish from the navigation bar's active icon background (40x32)
+      final Finder switchFinder = find.byWidgetPredicate(
+        (Widget widget) =>
+            widget is AnimatedContainer &&
+            widget.constraints?.maxWidth == 36 &&
+            widget.constraints?.maxHeight == 20,
+      );
       expect(switchFinder, findsOneWidget);
 
       await tester.tap(switchFinder);
@@ -124,13 +131,19 @@ void main() {
     ) async {
       await pumpProfile(tester);
 
-      await tester.tap(find.byType(AnimatedContainer));
+      final Finder switchFinder = find.byWidgetPredicate(
+        (Widget widget) =>
+            widget is AnimatedContainer &&
+            widget.constraints?.maxWidth == 36 &&
+            widget.constraints?.maxHeight == 20,
+      );
+      await tester.tap(switchFinder);
       await tester.pumpAndSettle();
 
       expect(find.text('TW123456'), findsNothing);
       expect(find.text('user@tradewise.app'), findsNothing);
 
-      await tester.tap(find.byType(AnimatedContainer));
+      await tester.tap(switchFinder);
       await tester.pumpAndSettle();
 
       expect(find.text('TW123456'), findsOneWidget);
@@ -389,7 +402,7 @@ void main() {
       expect(find.byType(ProfileScreen), findsOneWidget);
       expect(find.text('Profile'), findsWidgets);
       final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
-      expect(bar.selectedIndex, 4);
+      expect(bar.selectedIndex, 3);
       expect(tester.takeException(), isNull);
     });
   });
