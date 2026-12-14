@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tradewise/app/theme/tw_colors.dart';
+import 'package:tradewise/app/widgets/tw_back_handler.dart';
+import 'package:tradewise/app/widgets/tw_status_bar.dart';
+import 'package:tradewise/core/widgets/index_strip.dart';
 import 'package:tradewise/core/widgets/tw_notification.dart';
 
-import 'package:tradewise/app/theme/tw_spacing.dart';
 import 'package:tradewise/features/orders/domain/order.dart';
 import 'package:tradewise/features/orders/presentation/order_providers.dart';
 import 'package:tradewise/features/orders/presentation/widgets/order_tile.dart';
@@ -112,41 +114,33 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
       });
     }
 
-    return Scaffold(
-      backgroundColor: pageColor,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                TWSpacing.l,
-                TWSpacing.m,
-                TWSpacing.l,
-                TWSpacing.s,
-              ),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  'Orders',
-                  style: theme.textTheme.titleLarge,
-                  maxLines: 1,
+    return TWStatusBar(
+      statusBarColor: pageColor,
+      child: TWBackHandler(
+        child: Scaffold(
+          backgroundColor: pageColor,
+          body: SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                const IndexStrip(),
+                OrdersTabSelector(
+                  tabs: _tabs,
+                  selectedIndex: _selectedTab,
+                  onTabSelected: (int index) =>
+                      setState(() => _selectedTab = index),
                 ),
-              ),
+                OrdersToolbar(
+                  onNotice: (String message) =>
+                      TWNotifications.showAlert(context, message),
+                ),
+                const Divider(height: 1),
+                Expanded(
+                  child: _buildBody(context, openOrders, executedOrders),
+                ),
+              ],
             ),
-            OrdersTabSelector(
-              tabs: _tabs,
-              selectedIndex: _selectedTab,
-              onTabSelected: (int index) =>
-                  setState(() => _selectedTab = index),
-            ),
-            OrdersToolbar(
-              onNotice: (String message) =>
-                  TWNotifications.showAlert(context, message),
-            ),
-            const Divider(height: 1),
-            Expanded(child: _buildBody(context, openOrders, executedOrders)),
-          ],
+          ),
         ),
       ),
     );
@@ -174,7 +168,11 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     if (orders.isEmpty) {
       return OrdersEmptyState(message: emptyMessage);
     }
+    // Use AlwaysScrollableScrollPhysics so the list fills the viewport
+    // even with few items, allowing horizontal drags to pass through
+    // to the parent PageView for tab switching (matching Watchlist).
     return ListView.separated(
+      physics: const AlwaysScrollableScrollPhysics(),
       itemCount: orders.length,
       separatorBuilder: (_, _) => const Divider(height: 1),
       itemBuilder: (BuildContext context, int index) {

@@ -2,39 +2,24 @@ import 'package:flutter/material.dart';
 
 import 'package:tradewise/app/theme/tw_colors.dart';
 import 'package:tradewise/app/theme/tw_spacing.dart';
+import 'package:tradewise/core/data/index_preview_data.dart';
+import 'package:tradewise/core/format/index_format.dart';
 import 'package:tradewise/core/models/index_quote.dart';
-import 'package:tradewise/features/watchlist/presentation/watchlist_number_format.dart';
 
-/// Market-index strip for the Profile screen.
+/// Shared market-index strip component.
 ///
-/// Mirrors the Watchlist `IndexStrip` pattern: two index columns side by side,
-/// each a two-line column (uppercase name over value + signed change), with a
-/// trailing dropdown control. Reuses the shared [IndexQuote] model — no
-/// coupling to Watchlist's presentation layer.
-class ProfileMarketStrip extends StatelessWidget {
-  const ProfileMarketStrip({
+/// Displays two index columns side by side (name over value + signed change)
+/// with a trailing dropdown chevron. Reuses canonical index data and formatting
+/// from core. Accepts optional [onExpandTap] for the chevron interaction.
+class IndexStrip extends StatelessWidget {
+  const IndexStrip({
     super.key,
-    this.indices = kProfileIndexStripPreview,
+    this.indices = kIndexStripPreview,
     this.onExpandTap,
   });
 
   final List<IndexQuote> indices;
   final VoidCallback? onExpandTap;
-
-  static const List<IndexQuote> kProfileIndexStripPreview = <IndexQuote>[
-    IndexQuote(
-      name: 'NIFTY 50',
-      value: 25144.30,
-      change: -155.05,
-      changePercent: -0.61,
-    ),
-    IndexQuote(
-      name: 'NIFTY BANK',
-      value: 61034.10,
-      change: -484.40,
-      changePercent: -0.79,
-    ),
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -93,8 +78,8 @@ class _IndexColumn extends StatelessWidget {
         : TWColors.lightTextSecondary;
     final TextTheme textTheme = Theme.of(context).textTheme;
     final String changeText =
-        '${formatWatchlistSigned(quote.change)} '
-        '(${formatWatchlistPercent(quote.changePercent)})';
+        '${formatIndexSigned(quote.change)} '
+        '(${formatIndexPercent(quote.changePercent)})';
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -117,7 +102,7 @@ class _IndexColumn extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               Text(
-                formatWatchlistPrice(quote.value),
+                formatIndexPrice(quote.value),
                 style: textTheme.bodyMedium?.copyWith(
                   color: semanticColor,
                   fontFeatures: const [FontFeature.tabularFigures()],

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/tw_spacing.dart';
+import '../../../../app/widgets/tw_back_handler.dart';
+import '../../../../app/widgets/tw_status_bar.dart';
 import '../../../../core/widgets/tradewise_brand_mark.dart';
 
 /// Shared chrome for the auth screens (`Login`, `Signup`).
@@ -32,45 +34,49 @@ class AuthScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: LayoutBuilder(
-              builder: (BuildContext context, BoxConstraints constraints) {
-                return SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: TWSpacing.xxl,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        const SizedBox(height: _topInset),
-                        Row(
+    return TWStatusBar(
+      child: TWBackHandler(
+        child: Scaffold(
+          body: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: LayoutBuilder(
+                  builder: (BuildContext context, BoxConstraints constraints) {
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: TWSpacing.xxl,
+                      ),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: constraints.maxHeight,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
-                            IconButton(
-                              alignment: Alignment.topLeft,
-                              onPressed: onBack,
-                              tooltip: 'Back',
-                              icon: const Icon(Icons.arrow_back_ios),
+                            const SizedBox(height: _topInset),
+                            Row(
+                              children: <Widget>[
+                                IconButton(
+                                  alignment: Alignment.topLeft,
+                                  onPressed: onBack,
+                                  tooltip: 'Back',
+                                  icon: const Icon(Icons.arrow_back_ios),
+                                ),
+                                const Spacer(),
+                                const TradeWiseBrandMark(size: _brandMarkSize),
+                              ],
                             ),
-                            const Spacer(),
-                            const TradeWiseBrandMark(size: _brandMarkSize),
+                            const SizedBox(height: _headerToBody),
+                            ...children,
+                            const SizedBox(height: TWSpacing.xxl),
                           ],
                         ),
-                        const SizedBox(height: _headerToBody),
-                        ...children,
-                        const SizedBox(height: TWSpacing.xxl),
-                      ],
-                    ),
-                  ),
-                );
-              },
+                      ),
+                    );
+                  },
+                ),
+              ),
             ),
           ),
         ),

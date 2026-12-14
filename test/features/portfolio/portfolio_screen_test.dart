@@ -48,7 +48,7 @@ void main() {
   ) async {
     await pumpPortfolio(tester);
 
-    expect(find.text('Portfolio'), findsOneWidget);
+    expect(find.text('Portfolio'), findsNothing);
     expect(find.text('Holdings'), findsOneWidget);
     expect(find.text('Positions'), findsOneWidget);
     expect(find.text('Total P&L'), findsOneWidget);
@@ -93,7 +93,11 @@ void main() {
     expect(find.text('IDFCFIRSTB'), findsOneWidget);
     expect(find.text('HCLTECH'), findsNothing);
 
-    await tester.drag(find.byType(PageView), const Offset(-500, 0));
+    await tester.drag(
+      find.byType(PageView),
+      const Offset(-500, 0),
+      warnIfMissed: false,
+    );
     await tester.pumpAndSettle();
 
     // The swipe selects Positions: the indicator, Total P&L and content follow.
@@ -119,7 +123,11 @@ void main() {
       PortfolioTab.positions,
     );
 
-    await tester.drag(find.byType(PageView), const Offset(500, 0));
+    await tester.drag(
+      find.byType(PageView),
+      const Offset(500, 0),
+      warnIfMissed: false,
+    );
     await tester.pumpAndSettle();
 
     // The swipe selects Holdings: the indicator, Total P&L and content follow.
@@ -197,10 +205,14 @@ void main() {
     addTearDown(tester.view.reset);
 
     await pumpPortfolio(tester);
-    expect(find.text('Portfolio'), findsOneWidget);
+    expect(find.text('Portfolio'), findsNothing);
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.text('Positions'));
+    await tester.pumpAndSettle();
+    // Scroll the Positions list so the lazy-built "Closed" header is
+    // visible within the constrained viewport.
+    await tester.drag(find.byType(ListView), const Offset(0, -200));
     await tester.pumpAndSettle();
     expect(find.text('Closed'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -221,6 +233,7 @@ void main() {
     await tester.drag(
       find.byType(PortfolioTotalPnlCard),
       const Offset(-500, 0),
+      warnIfMissed: false,
     );
     await tester.pumpAndSettle();
 
@@ -245,7 +258,11 @@ void main() {
       PortfolioTab.positions,
     );
 
-    await tester.drag(find.byType(PortfolioTotalPnlCard), const Offset(500, 0));
+    await tester.drag(
+      find.byType(PortfolioTotalPnlCard),
+      const Offset(500, 0),
+      warnIfMissed: false,
+    );
     await tester.pumpAndSettle();
 
     expect(
@@ -268,7 +285,11 @@ void main() {
       PortfolioTab.holdings,
     );
 
-    await tester.drag(find.byType(PortfolioToolbar), const Offset(-500, 0));
+    await tester.drag(
+      find.byType(PortfolioToolbar),
+      const Offset(-500, 0),
+      warnIfMissed: false,
+    );
     await tester.pumpAndSettle();
 
     expect(
@@ -291,7 +312,11 @@ void main() {
       PortfolioTab.positions,
     );
 
-    await tester.drag(find.byType(PortfolioToolbar), const Offset(500, 0));
+    await tester.drag(
+      find.byType(PortfolioToolbar),
+      const Offset(500, 0),
+      warnIfMissed: false,
+    );
     await tester.pumpAndSettle();
 
     expect(

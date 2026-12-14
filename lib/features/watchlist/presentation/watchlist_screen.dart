@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:tradewise/app/theme/tw_spacing.dart';
+import 'package:tradewise/app/widgets/tw_back_handler.dart';
+import 'package:tradewise/app/widgets/tw_status_bar.dart';
+import 'package:tradewise/core/widgets/index_strip.dart';
 import 'package:tradewise/core/widgets/tw_notification.dart';
-import 'package:tradewise/features/watchlist/presentation/widgets/index_strip.dart';
 import 'package:tradewise/features/watchlist/presentation/widgets/instrument_bottom_sheet.dart';
 import 'package:tradewise/features/watchlist/presentation/widgets/watchlist_empty_state.dart';
 import 'package:tradewise/features/watchlist/presentation/widgets/watchlist_instrument_tile.dart';
@@ -133,55 +135,61 @@ class _WatchlistScreenState extends State<WatchlistScreen>
       });
     }
 
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: <Widget>[
-            IndexStrip(
-              onExpandTap: () => TWNotifications.showAlert(
-                context,
-                'Index details are not available yet',
-              ),
-            ),
-            WatchlistSelector(
-              tabs: _tabs,
-              selectedIndex: _selectedTab,
-              onTabSelected: (int index) =>
-                  setState(() => _selectedTab = index),
-              onAddTap: () => TWNotifications.showAlert(
-                context,
-                'Watchlist management is not available yet',
-              ),
-            ),
-            WatchlistSearchBar(
-              count: widget.instruments.length,
-              capacity: _capacity,
-              controller: _searchController,
-              onChanged: _onSearchChanged,
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: () => TWNotifications.showAlert(
-                  context,
-                  'Groups are not available yet',
+    return TWStatusBar(
+      child: TWBackHandler(
+        child: Scaffold(
+          body: SafeArea(
+            child: Column(
+              children: <Widget>[
+                IndexStrip(
+                  onExpandTap: () => TWNotifications.showAlert(
+                    context,
+                    'Index details are not available yet',
+                  ),
                 ),
-                child: const Text('+ New group'),
-              ),
+                WatchlistSelector(
+                  tabs: _tabs,
+                  selectedIndex: _selectedTab,
+                  onTabSelected: (int index) =>
+                      setState(() => _selectedTab = index),
+                  onAddTap: () => TWNotifications.showAlert(
+                    context,
+                    'Watchlist management is not available yet',
+                  ),
+                ),
+                WatchlistSearchBar(
+                  count: widget.instruments.length,
+                  capacity: _capacity,
+                  controller: _searchController,
+                  onChanged: _onSearchChanged,
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => TWNotifications.showAlert(
+                      context,
+                      'Groups are not available yet',
+                    ),
+                    child: const Text('+ New group'),
+                  ),
+                ),
+                Expanded(child: _buildBody(context)),
+              ],
             ),
-            Expanded(child: _buildBody(context)),
-          ],
+          ),
+          floatingActionButton: FloatingActionButton(
+            // Unique tag: this FAB shares the shell route subtree with the
+            // Portfolio FAB, so the default tag would collide once both
+            // branches are built (see portfolio_screen.dart).
+            heroTag: 'watchlist-charts-fab',
+            onPressed: () => TWNotifications.showAlert(
+              context,
+              'Charts are not available yet',
+            ),
+            tooltip: 'Charts',
+            child: const Icon(Icons.show_chart),
+          ),
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        // Unique tag: this FAB shares the shell route subtree with the
-        // Portfolio FAB, so the default tag would collide once both
-        // branches are built (see portfolio_screen.dart).
-        heroTag: 'watchlist-charts-fab',
-        onPressed: () =>
-            TWNotifications.showAlert(context, 'Charts are not available yet'),
-        tooltip: 'Charts',
-        child: const Icon(Icons.show_chart),
       ),
     );
   }

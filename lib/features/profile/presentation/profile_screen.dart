@@ -5,9 +5,11 @@ import 'package:tradewise/app/router/app_routes.dart';
 
 import 'package:tradewise/app/theme/tw_colors.dart';
 import 'package:tradewise/app/theme/tw_spacing.dart';
+import 'package:tradewise/app/widgets/tw_back_handler.dart';
+import 'package:tradewise/app/widgets/tw_status_bar.dart';
+import 'package:tradewise/core/widgets/index_strip.dart';
 import 'package:tradewise/features/profile/presentation/profile_providers.dart';
 import 'package:tradewise/features/profile/presentation/widgets/account_info_card.dart';
-import 'package:tradewise/features/profile/presentation/widgets/profile_market_strip.dart';
 import 'package:tradewise/features/profile/presentation/widgets/profile_menu_row.dart';
 import 'package:tradewise/features/profile/presentation/widgets/profile_user_header.dart';
 
@@ -54,53 +56,62 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final theme = Theme.of(context);
     final bool isDark = theme.brightness == Brightness.dark;
 
-    return Scaffold(
-      backgroundColor: isDark
-          ? TWColors.darkBackgroundPrimary
-          : TWColors.lightBackgroundSecondary,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              ProfileMarketStrip(
-                onExpandTap: () =>
-                    _showNotice('Index details are not available yet'),
-              ),
-              ProfileUserHeader(
-                userName: ref.read(profileProvider).name,
-                onBellTap: () =>
-                    _showNotice('Notifications are not available yet'),
-              ),
-              const SizedBox(height: TWSpacing.l),
-              const AccountInfoCard(),
-              const SizedBox(height: TWSpacing.xxl),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: TWSpacing.l),
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    'Account',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: isDark
-                          ? TWColors.darkTextTertiary
-                          : TWColors.lightTextTertiary,
-                      fontWeight: FontWeight.w600,
+    final pageColor = isDark
+        ? TWColors.darkBackgroundPrimary
+        : TWColors.lightBackgroundSecondary;
+
+    return TWStatusBar(
+      statusBarColor: pageColor,
+      child: TWBackHandler(
+        child: Scaffold(
+          backgroundColor: pageColor,
+          body: SafeArea(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  IndexStrip(
+                    onExpandTap: () =>
+                        _showNotice('Index details are not available yet'),
+                  ),
+                  ProfileUserHeader(
+                    userName: ref.read(profileProvider).name,
+                    onBellTap: () =>
+                        _showNotice('Notifications are not available yet'),
+                  ),
+                  const SizedBox(height: TWSpacing.l),
+                  const AccountInfoCard(),
+                  const SizedBox(height: TWSpacing.xxl),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: TWSpacing.l,
+                    ),
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        'Account',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: isDark
+                              ? TWColors.darkTextTertiary
+                              : TWColors.lightTextTertiary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                  const SizedBox(height: TWSpacing.xl),
+                  const Divider(height: 1),
+                  for (int i = 0; i < _menuItems.length; i += 1) ...<Widget>[
+                    ProfileMenuRow(
+                      label: _menuItems[i].label,
+                      icon: _menuItems[i].icon,
+                      onTap: () => _onMenuTap(_menuItems[i].label, context),
+                    ),
+                    if (i < _menuItems.length - 1) const Divider(height: 1),
+                  ],
+                ],
               ),
-              const SizedBox(height: TWSpacing.xl),
-              const Divider(height: 1),
-              for (int i = 0; i < _menuItems.length; i += 1) ...<Widget>[
-                ProfileMenuRow(
-                  label: _menuItems[i].label,
-                  icon: _menuItems[i].icon,
-                  onTap: () => _onMenuTap(_menuItems[i].label, context),
-                ),
-                if (i < _menuItems.length - 1) const Divider(height: 1),
-              ],
-            ],
+            ),
           ),
         ),
       ),
@@ -110,7 +121,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   void _onMenuTap(String label, BuildContext context) {
     switch (label) {
       case 'Funds':
-        context.go(AppRoutes.fund);
+        context.push(AppRoutes.fund);
         break;
       case 'App Code':
         _showNotice('App Code are not available yet');

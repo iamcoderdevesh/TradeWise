@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:tradewise/app/theme/tw_colors.dart';
 import 'package:tradewise/app/theme/tw_radii.dart';
-import 'package:tradewise/app/theme/tw_spacing.dart';
+import 'package:tradewise/app/widgets/tw_back_handler.dart';
+import 'package:tradewise/app/widgets/tw_status_bar.dart';
+import 'package:tradewise/core/widgets/index_strip.dart';
 import 'package:tradewise/core/widgets/tw_notification.dart';
 import 'package:tradewise/features/portfolio/data/portfolio_entry.dart';
 import 'package:tradewise/features/portfolio/presentation/portfolio_providers.dart';
@@ -141,111 +143,102 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
       });
     }
 
-    return Scaffold(
-      backgroundColor: pageColor,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                TWSpacing.l,
-                TWSpacing.m,
-                TWSpacing.l,
-                TWSpacing.s,
-              ),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  'Portfolio',
-                  style: theme.textTheme.titleLarge,
-                  maxLines: 1,
+    return TWStatusBar(
+      statusBarColor: pageColor,
+      child: TWBackHandler(
+        child: Scaffold(
+          backgroundColor: pageColor,
+          body: SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                const IndexStrip(),
+                PortfolioTabs(
+                  selected: state.selectedTab,
+                  holdingsCount: state.activeCountFor(PortfolioTab.holdings),
+                  positionsCount: state.activeCountFor(PortfolioTab.positions),
+                  onSelected: (PortfolioTab tab) =>
+                      ref.read(portfolioProvider.notifier).selectTab(tab),
                 ),
-              ),
-            ),
-            PortfolioTabs(
-              selected: state.selectedTab,
-              holdingsCount: state.activeCountFor(PortfolioTab.holdings),
-              positionsCount: state.activeCountFor(PortfolioTab.positions),
-              onSelected: (PortfolioTab tab) =>
-                  ref.read(portfolioProvider.notifier).selectTab(tab),
-            ),
-            if (state.entriesFor(state.selectedTab).isNotEmpty)
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onHorizontalDragStart: _onHorizontalDragStart,
-                onHorizontalDragEnd: (details) => _switchTabFromDrag(details),
-                child: PortfolioTotalPnlCard(
-                  totalPnl: state.totalPnlFor(state.selectedTab),
-                ),
-              ),
-            Expanded(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: sheetColor,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(TWRadii.large),
+                if (state.entriesFor(state.selectedTab).isNotEmpty)
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onHorizontalDragStart: _onHorizontalDragStart,
+                    onHorizontalDragEnd: (details) =>
+                        _switchTabFromDrag(details),
+                    child: PortfolioTotalPnlCard(
+                      totalPnl: state.totalPnlFor(state.selectedTab),
+                    ),
+                  ),
+                Expanded(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: sheetColor,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(TWRadii.large),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onHorizontalDragStart: _onHorizontalDragStart,
+                          onHorizontalDragEnd: (details) =>
+                              _switchTabFromDrag(details),
+                          child: PortfolioToolbar(
+                            onNotice: (String message) =>
+                                TWNotifications.showAlert(context, message),
+                          ),
+                        ),
+                        const Divider(height: 1),
+                        Expanded(
+                          child: PageView(
+                            controller: _pageController,
+                            children: <Widget>[
+                              PortfolioEntryList(
+                                state: state,
+                                tab: PortfolioTab.holdings,
+                                onEntryTap: (PortfolioEntry entry) =>
+                                    _showInstrumentBottomSheet(
+                                      context,
+                                      entry,
+                                      PortfolioTab.holdings,
+                                    ),
+                              ),
+                              PortfolioEntryList(
+                                state: state,
+                                tab: PortfolioTab.positions,
+                                onEntryTap: (PortfolioEntry entry) =>
+                                    _showInstrumentBottomSheet(
+                                      context,
+                                      entry,
+                                      PortfolioTab.positions,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onHorizontalDragStart: _onHorizontalDragStart,
-                      onHorizontalDragEnd: (details) =>
-                          _switchTabFromDrag(details),
-                      child: PortfolioToolbar(
-                        onNotice: (String message) =>
-                            TWNotifications.showAlert(context, message),
-                      ),
-                    ),
-                    const Divider(height: 1),
-                    Expanded(
-                      child: PageView(
-                        controller: _pageController,
-                        children: <Widget>[
-                          PortfolioEntryList(
-                            state: state,
-                            tab: PortfolioTab.holdings,
-                            onEntryTap: (PortfolioEntry entry) =>
-                                _showInstrumentBottomSheet(
-                                  context,
-                                  entry,
-                                  PortfolioTab.holdings,
-                                ),
-                          ),
-                          PortfolioEntryList(
-                            state: state,
-                            tab: PortfolioTab.positions,
-                            onEntryTap: (PortfolioEntry entry) =>
-                                _showInstrumentBottomSheet(
-                                  context,
-                                  entry,
-                                  PortfolioTab.positions,
-                                ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              ],
             ),
-          ],
+          ),
+          floatingActionButton: FloatingActionButton(
+            // Unique tag: the shell keeps the Watchlist branch (its own FAB)
+            // alive alongside this branch, so the default tag would collide
+            // during any route transition with both branches built.
+            heroTag: 'portfolio-analytics-fab',
+            tooltip: 'Portfolio analytics',
+            onPressed: () => TWNotifications.showAlert(
+              context,
+              'Portfolio analytics are not available yet',
+            ),
+            child: const Icon(Icons.trending_up),
+          ),
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        // Unique tag: the shell keeps the Watchlist branch (its own FAB)
-        // alive alongside this branch, so the default tag would collide
-        // during any route transition with both branches built.
-        heroTag: 'portfolio-analytics-fab',
-        tooltip: 'Portfolio analytics',
-        onPressed: () => TWNotifications.showAlert(
-          context,
-          'Portfolio analytics are not available yet',
-        ),
-        child: const Icon(Icons.trending_up),
       ),
     );
   }

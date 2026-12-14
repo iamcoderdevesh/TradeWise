@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:tradewise/app/router/app_routes.dart';
 import 'package:tradewise/app/theme/tw_colors.dart';
 import 'package:tradewise/app/theme/tw_spacing.dart';
+import 'package:tradewise/app/widgets/tw_status_bar.dart';
 import 'package:tradewise/core/widgets/tw_input_field.dart';
 import 'package:tradewise/core/widgets/tw_notification.dart';
 import 'package:tradewise/features/funds/presentation/funds_providers.dart';
@@ -106,7 +107,11 @@ class _AddFundsScreenState extends ConsumerState<AddFundsScreen> {
       // test environments without GoRouter, matching OrderPlacementScreen's
       // defensive navigation pattern).
       if (GoRouter.maybeOf(context) != null) {
-        context.go(AppRoutes.fund);
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(AppRoutes.fund);
+        }
       }
     }
     _isSubmitting = false;
@@ -120,137 +125,148 @@ class _AddFundsScreenState extends ConsumerState<AddFundsScreen> {
         ? TWColors.darkPrimary
         : TWColors.lightPrimary;
 
-    return Scaffold(
-      backgroundColor: isDark
-          ? TWColors.darkBackgroundPrimary
-          : TWColors.lightBackgroundSecondary,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(
-          tooltip: 'Back',
-          icon: const Icon(Icons.arrow_back_ios),
-          onPressed: () => context.go(AppRoutes.fund),
+    final pageColor = isDark
+        ? TWColors.darkBackgroundPrimary
+        : TWColors.lightBackgroundSecondary;
+
+    return TWStatusBar(
+      statusBarColor: pageColor,
+      child: Scaffold(
+        backgroundColor: pageColor,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          leading: IconButton(
+            tooltip: 'Back',
+            icon: const Icon(Icons.arrow_back_ios),
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go(AppRoutes.fund);
+              }
+            },
+          ),
+          centerTitle: true,
+          title: Text(
+            'Add Funds',
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w500),
+          ),
         ),
-        centerTitle: true,
-        title: Text(
-          'Add Funds',
-          style: Theme.of(context).textTheme.titleLarge
-              ?.copyWith(fontWeight: FontWeight.w500),
-        ),
-      ),
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: TWSpacing.l),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: TWSpacing.l,
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: TWSpacing.l),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: TWSpacing.l,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Row(
+                            children: <Widget>[
+                              Text(
+                                'Balance',
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(
+                                      color: isDark
+                                          ? TWColors.darkTextSecondary
+                                          : TWColors.lightTextSecondary,
+                                    ),
+                              ),
+                              const SizedBox(width: TWSpacing.s),
+                              Text(
+                                '₹${funds.availableBalance.toStringAsFixed(2)}',
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(
+                                      color: balanceColor,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                              ),
+                            ],
+                          ),
+                          const Divider(height: TWSpacing.xxl),
+                        ],
+                      ),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Row(
-                          children: <Widget>[
-                            Text(
-                              'Balance',
-                              style: Theme.of(context).textTheme.bodyMedium
-                                  ?.copyWith(
-                                    color: isDark
-                                        ? TWColors.darkTextSecondary
-                                        : TWColors.lightTextSecondary,
-                                  ),
+                    const SizedBox(height: TWSpacing.xxl),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: TWSpacing.l,
+                      ),
+                      child: Text(
+                        'Amount',
+                        style: Theme.of(context).textTheme.labelLarge
+                            ?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    const SizedBox(height: TWSpacing.s),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: TWSpacing.l,
+                      ),
+                      child: TwInputField(
+                        controller: _amountController,
+                        label: 'Enter Amount',
+                        prefixIcon: Padding(
+                          padding: EdgeInsets.only(
+                            left: TWSpacing.l,
+                            right: TWSpacing.s,
+                          ),
+                          child: Text(
+                            '₹',
+                            style: TextStyle(
+                              color: isDark
+                                  ? TWColors.darkTextSecondary
+                                  : TWColors.lightTextSecondary,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w400,
                             ),
-                            const SizedBox(width: TWSpacing.s),
-                            Text(
-                              '₹${funds.availableBalance.toStringAsFixed(2)}',
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(
-                                    color: balanceColor,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                            ),
-                          ],
-                        ),
-                        const Divider(height: TWSpacing.xxl),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: TWSpacing.xxl),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: TWSpacing.l,
-                    ),
-                    child: Text(
-                      'Amount',
-                      style: Theme.of(context).textTheme.labelLarge
-                          ?.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  const SizedBox(height: TWSpacing.s),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: TWSpacing.l,
-                    ),
-                    child: TwInputField(
-                      controller: _amountController,
-                      label: 'Enter Amount',
-                      prefixIcon: Padding(
-                        padding: EdgeInsets.only(
-                          left: TWSpacing.l,
-                          right: TWSpacing.s,
-                        ),
-                        child: Text(
-                          '₹',
-                          style: TextStyle(
-                            color: isDark
-                                ? TWColors.darkTextSecondary
-                                : TWColors.lightTextSecondary,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w400,
                           ),
                         ),
-                      ),
-                      prefixIconConstraints: const BoxConstraints(
-                        minWidth: 0,
-                        minHeight: 0,
-                      ),
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      textInputAction: TextInputAction.done,
-                      inputFormatters: <TextInputFormatter>[
-                        FilteringTextInputFormatter.allow(
-                          RegExp(r'^\d*\.?\d{0,2}'),
+                        prefixIconConstraints: const BoxConstraints(
+                          minWidth: 0,
+                          minHeight: 0,
                         ),
-                      ],
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        textInputAction: TextInputAction.done,
+                        inputFormatters: <TextInputFormatter>[
+                          FilteringTextInputFormatter.allow(
+                            RegExp(r'^\d*\.?\d{0,2}'),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: TWSpacing.xxl),
-                ],
+                    const SizedBox(height: TWSpacing.xxl),
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: TWSpacing.l),
-              child: SwipeToConfirm(
-                side: OrderSide.buy,
-                accent: Theme.of(context).colorScheme.primary,
-                onAccent: Colors.white,
-                enabled: true,
-                label: 'Swipe to Add Funds',
-                onCompleted: _addFunds,
-                trackWidthFraction: 0.99,
-                maxTrackWidth: 300,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: TWSpacing.l),
+                child: SwipeToConfirm(
+                  side: OrderSide.buy,
+                  accent: Theme.of(context).colorScheme.primary,
+                  onAccent: Colors.white,
+                  enabled: true,
+                  label: 'Swipe to Add Funds',
+                  onCompleted: _addFunds,
+                  trackWidthFraction: 0.99,
+                  maxTrackWidth: 300,
+                ),
               ),
-            ),
-            const SizedBox(height: TWSpacing.xxl),
-          ],
+              const SizedBox(height: TWSpacing.xxl),
+            ],
+          ),
         ),
       ),
     );

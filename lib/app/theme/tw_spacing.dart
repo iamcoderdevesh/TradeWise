@@ -11,4 +11,7 @@ abstract final class TWSpacing {
   static const double xxl = 24;
   static const double xxxl = 32;
   static const double xxxxl = 40;
+
+  /// Standard tab/page animation duration.
+  static const Duration kTabScrollDuration = Duration(milliseconds: 300);
 }

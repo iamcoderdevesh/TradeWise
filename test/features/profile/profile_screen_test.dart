@@ -86,8 +86,8 @@ void main() {
 
       expect(find.text('NIFTY 50'), findsOneWidget);
       expect(find.text('NIFTY BANK'), findsOneWidget);
-      expect(find.text('25,144.30'), findsOneWidget);
-      expect(find.text('61,034.10'), findsOneWidget);
+      expect(find.text('24,812.30'), findsOneWidget);
+      expect(find.text('51,203.10'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

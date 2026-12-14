@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -6,6 +6,7 @@ import 'package:tradewise/app/router/app_routes.dart';
 import 'package:tradewise/app/theme/tw_colors.dart';
 import 'package:tradewise/app/theme/tw_radii.dart';
 import 'package:tradewise/app/theme/tw_spacing.dart';
+import 'package:tradewise/app/widgets/tw_status_bar.dart';
 import 'package:tradewise/core/widgets/tw_notification.dart';
 import 'package:tradewise/features/funds/presentation/funds_providers.dart';
 import 'package:tradewise/features/orders/presentation/order_providers.dart';
@@ -296,122 +297,126 @@ class _OrderPlacementScreenState extends ConsumerState<OrderPlacementScreen> {
         ? TWColors.darkSurface
         : TWColors.lightSurfaceElevated;
 
-    return Scaffold(
-      backgroundColor: pageColor,
-      appBar: AppBar(
+    return TWStatusBar(
+      statusBarColor: pageColor,
+      child: Scaffold(
         backgroundColor: pageColor,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          tooltip: 'Back',
-          icon: const Icon(Icons.arrow_back_ios),
-          onPressed: () => Navigator.of(context).maybePop(),
+        appBar: AppBar(
+          backgroundColor: pageColor,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          leading: IconButton(
+            tooltip: 'Back',
+            icon: const Icon(Icons.arrow_back_ios),
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+          title: Text(
+            widget.args.instrument.symbol,
+            maxLines: 1,
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w400),
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
-        title: Text(
-          widget.args.instrument.symbol,
-          maxLines: 1,
-          style: Theme.of(context).textTheme.titleLarge
-              ?.copyWith(fontWeight: FontWeight.w400),
-          overflow: TextOverflow.ellipsis,
-        ),
-      ),
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Expanded(
-              child: SingleChildScrollView(
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.only(
+                    top: TWSpacing.s,
+                    bottom: TWSpacing.l,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      _ExchangeStrip(
+                        exchange: widget.args.instrument.exchange,
+                        price: _ltp,
+                        accent: accent,
+                        color: bandColor,
+                      ),
+                      const SizedBox(height: TWSpacing.m),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: TWSpacing.l,
+                        ),
+                        child: Card(
+                          margin: EdgeInsets.zero,
+                          elevation: 0,
+                          clipBehavior: Clip.antiAlias,
+                          color: cardColor,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(TWRadii.medium),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
+                              Padding(
+                                padding: const EdgeInsets.all(TWSpacing.l),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: <Widget>[
+                                    OrderQuantitySection(
+                                      inputMode: _inputMode,
+                                      accent: accent,
+                                      quantityController: _quantityController,
+                                      amountController: _amountController,
+                                      derivedQuantity:
+                                          _inputMode == OrderInputMode.amount
+                                          ? _quantity
+                                          : null,
+                                      onInputModeChanged: _onInputModeChanged,
+                                    ),
+                                    const SizedBox(height: TWSpacing.l),
+                                    PriceTypeSection(
+                                      orderType: _orderType,
+                                      accent: accent,
+                                      priceController: _priceController,
+                                      stopLossController: _stopLossController,
+                                      onOrderTypeChanged: _onTypeChanged,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              OrderProductSelector(
+                                product: _product,
+                                accent: accent,
+                                onChanged: (OrderProduct product) =>
+                                    setState(() => _product = product),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              _EstimateBand(
+                estimate: _estimate,
+                estimateBasis: _estimateBasis,
+                accent: accent,
+                color: bandColor,
+                availableBalance: _availableBalance,
+              ),
+              Padding(
                 padding: const EdgeInsets.only(
                   top: TWSpacing.s,
                   bottom: TWSpacing.l,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    _ExchangeStrip(
-                      exchange: widget.args.instrument.exchange,
-                      price: _ltp,
-                      accent: accent,
-                      color: bandColor,
-                    ),
-                    const SizedBox(height: TWSpacing.m),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: TWSpacing.l,
-                      ),
-                      child: Card(
-                        margin: EdgeInsets.zero,
-                        elevation: 0,
-                        clipBehavior: Clip.antiAlias,
-                        color: cardColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(TWRadii.medium),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: <Widget>[
-                            Padding(
-                              padding: const EdgeInsets.all(TWSpacing.l),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: <Widget>[
-                                  OrderQuantitySection(
-                                    inputMode: _inputMode,
-                                    accent: accent,
-                                    quantityController: _quantityController,
-                                    amountController: _amountController,
-                                    derivedQuantity:
-                                        _inputMode == OrderInputMode.amount
-                                        ? _quantity
-                                        : null,
-                                    onInputModeChanged: _onInputModeChanged,
-                                  ),
-                                  const SizedBox(height: TWSpacing.l),
-                                  PriceTypeSection(
-                                    orderType: _orderType,
-                                    accent: accent,
-                                    priceController: _priceController,
-                                    stopLossController: _stopLossController,
-                                    onOrderTypeChanged: _onTypeChanged,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            OrderProductSelector(
-                              product: _product,
-                              accent: accent,
-                              onChanged: (OrderProduct product) =>
-                                  setState(() => _product = product),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+                child: SwipeToConfirm(
+                  side: widget.args.side,
+                  accent: accent,
+                  onAccent: onAccent,
+                  enabled: _isValid,
+                  onCompleted: _onSwipeComplete,
                 ),
               ),
-            ),
-            _EstimateBand(
-              estimate: _estimate,
-              estimateBasis: _estimateBasis,
-              accent: accent,
-              color: bandColor,
-              availableBalance: _availableBalance,
-            ),
-            Padding(
-              padding: const EdgeInsets.only(
-                top: TWSpacing.s,
-                bottom: TWSpacing.l,
-              ),
-              child: SwipeToConfirm(
-                side: widget.args.side,
-                accent: accent,
-                onAccent: onAccent,
-                enabled: _isValid,
-                onCompleted: _onSwipeComplete,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

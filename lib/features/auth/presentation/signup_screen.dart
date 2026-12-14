@@ -143,7 +143,7 @@ class _SignupScreenState extends State<SignupScreen> {
         Align(
           alignment: Alignment.centerRight,
           child: TextButton(
-            onPressed: () => context.go(AppRoutes.login),
+            onPressed: () => context.push(AppRoutes.login),
             style: TextButton.styleFrom(
               foregroundColor: Theme.of(context).colorScheme.primary,
             ),

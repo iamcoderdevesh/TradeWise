@@ -34,7 +34,7 @@ Future<void> pumpOrders(
         theme: TWTheme.light(),
         darkTheme: TWTheme.dark(),
         themeMode: themeMode,
-        home: const OrdersScreen(),
+        home: Scaffold(body: const OrdersScreen()),
       ),
     ),
   );
@@ -430,13 +430,8 @@ void main() {
       expect(find.byType(OrderTile), findsOneWidget);
       expect(find.text('IDFCFIRSTB'), findsOneWidget);
 
-      // Drag left on the vertical ListView body to switch tabs.
-      await tester.drag(
-        find.byWidgetPredicate(
-          (Widget w) => w is ListView && w.scrollDirection == Axis.vertical,
-        ),
-        const Offset(-150, 0),
-      );
+      // Drag left on the PageView to switch tabs (matching other tests).
+      await tester.drag(find.byType(PageView), const Offset(-500, 0));
       await tester.pumpAndSettle();
 
       // Executed tab shows the executed order.
@@ -460,13 +455,8 @@ void main() {
       expect(find.byType(OrderTile), findsOneWidget);
       expect(find.text('EXECUTED'), findsOneWidget);
 
-      // Drag right on the body back to Open.
-      await tester.drag(
-        find.byWidgetPredicate(
-          (Widget w) => w is ListView && w.scrollDirection == Axis.vertical,
-        ),
-        const Offset(150, 0),
-      );
+      // Drag right on the PageView to switch back to Open.
+      await tester.drag(find.byType(PageView), const Offset(500, 0));
       await tester.pumpAndSettle();
 
       // Open tab shows the open order.
@@ -484,23 +474,13 @@ void main() {
       ];
       await pumpOrders(tester, orders: orders);
 
-      // Swipe left on the body to reach Executed (last tab).
-      await tester.drag(
-        find.byWidgetPredicate(
-          (Widget w) => w is ListView && w.scrollDirection == Axis.vertical,
-        ),
-        const Offset(-150, 0),
-      );
+      // Swipe left on the PageView to reach Executed (last tab).
+      await tester.drag(find.byType(PageView), const Offset(-500, 0));
       await tester.pumpAndSettle();
       expect(find.text('EXECUTED'), findsOneWidget);
 
       // Swipe left again — should stay on Executed (boundary).
-      await tester.drag(
-        find.byWidgetPredicate(
-          (Widget w) => w is ListView && w.scrollDirection == Axis.vertical,
-        ),
-        const Offset(-150, 0),
-      );
+      await tester.drag(find.byType(PageView), const Offset(-500, 0));
       await tester.pumpAndSettle();
 
       expect(find.text('EXECUTED'), findsOneWidget);
